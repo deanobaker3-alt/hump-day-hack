@@ -132,8 +132,11 @@ function shareText(n) {
   const url = location.origin + location.pathname.replace(/index\.html$/, "");
   return `Hump Day Hack #${n} · ${areaName(m.area)}\n` +
     (st.won ? `🔓 Cracked it · ${rankOf(st)}\n` : `🧊 Case gone cold\n`) +
-    `Clues ${clues}\nCause ${sq("cause")}  Fix ${sq("fix")}\n` + url;
+    `Clues ${clues}\nCause ${sq("cause")}  Fix ${sq("fix")}\n` +
+    `Can you crack it? #HumpDayHack\n` + url;
 }
+/* the same result split for share links: the text without the address, plus the address on its own */
+function shareParts(n) { const t = shareText(n).split("\n"); return {text: t.slice(0, -1).join("\n"), url: t[t.length - 1]}; }
 
 /* ============================================================
    SMALL RENDER HELPERS
@@ -391,7 +394,8 @@ function verdictHTML(n) {
       <div class="big">${st.won ? T("Cracked it", "CRACKED!") : T("Case gone cold", "CASE COLD")}</div>
       <div class="rank">${esc(st.won ? rankOf(st) : T("Out of wrong turns", "NO LIVES LEFT"))}</div>
       <pre class="share" aria-label="Your result, ready to share">${esc(shareText(n))}</pre>
-      <div class="row"><button class="btn pri" data-act="share">${T("Share result", "SHARE")}</button><button class="btn" data-act="copy">${T("Copy", "COPY")}</button></div>
+      <p class="nudge">${T("Post your score. The answer stays secret, your rank doesn't.", "BRAG ABOUT IT. NO SPOILERS.")}</p>
+      <div class="row sharerow"><button class="btn pri" data-act="sharex">${T("Post on X", "POST ON X")}</button><button class="btn pri" data-act="sharein">${T("Share on LinkedIn", "LINKEDIN")}</button>${nativeShare() ? `<button class="btn" data-act="share">${T("More…", "MORE")}</button>` : ""}<button class="btn" data-act="copy">${T("Copy", "COPY")}</button></div>
       ${instinctHTML(n, st)}
       <div class="answers"><p><b>${T("What was wrong", "CAUSE")}</b>${esc(ok("cause").t)}</p><p><b>${T("The fix", "FIX")}</b>${esc(ok("fix").t)}</p></div>
       ${next}
@@ -600,6 +604,15 @@ async function copyText(text) {
     document.body.appendChild(t); t.select(); const ok = document.execCommand("copy"); t.remove(); return ok;
   } catch (e) { return false; }
 }
+function nativeShare() { return !!(navigator.share && window.matchMedia && matchMedia("(pointer: coarse)").matches); }
+/* one tap to a ready-written post. X takes the text; LinkedIn only takes an address, so copy the score first and say so */
+async function shareTo(n, where) {
+  const {text, url} = shareParts(n);
+  if (where === "x") return void window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(url), "_blank", "noopener");
+  const copied = await copyText(shareText(n));
+  window.open("https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(url), "_blank", "noopener");
+  toast(copied ? T("Score copied. Paste it into your LinkedIn post.", "COPIED! PASTE IT IN.") : T("Opening LinkedIn. Copy your score from the box above.", "COPY THE SCORE ABOVE"));
+}
 async function share(n, forceCopy) {
   const text = shareText(n);
   const touch = window.matchMedia && matchMedia("(pointer: coarse)").matches;
@@ -674,6 +687,8 @@ document.addEventListener("click", e => {
   const a = t.dataset.act;
   if (a === "close" && (e.target === t || t.tagName === "BUTTON")) return closeModal();
   if (a === "wi") return toggleWi(t);
+  if (a === "sharex" && r.n) return shareTo(r.n, "x");
+  if (a === "sharein" && r.n) return shareTo(r.n, "in");
   if (a === "share" && r.n) return share(r.n, false);
   if (a === "copy" && r.n) return share(r.n, true);
   if (a === "endPreview") { sess.set("hdh:preview", null); location.hash = ""; location.reload(); }
@@ -723,6 +738,6 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") syncClock().then(() => { if (TM.current(now()) !== S.cur || liveN() !== S.live) render(); });
 });
 window.HUMPDAYHACK = Object.freeze({name: "Hump Day Hack", author: "Dean Baker", copyright: "© 2026 Dean Baker. All rights reserved."});
-window.__hdh = {S, state, shareText, stats, setTheme, isLive, released, route, render, preview: PREVIEW, demo: DEMO};
+window.__hdh = {S, state, shareText, shareParts, stats, setTheme, isLive, released, route, render, preview: PREVIEW, demo: DEMO};
 try { console.log("%cHUMP DAY %cHACK%c  by Dean Baker · © 2026", "font:700 14px monospace;color:#6ea8ff", "font:italic 700 14px monospace;color:#ff5a6e", "font:12px monospace;color:#8193b2"); } catch (e) {}
 })();
