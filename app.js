@@ -4,7 +4,22 @@
    Progress lives in this browser only (localStorage). Nothing is sent anywhere. */
 (function () {
 "use strict";
-const SCH = window.HDH_SCHEDULE, TM = window.HDH_TIME, CASES = Array.isArray(window.HDH_CASES) ? window.HDH_CASES : [];
+const SCH = window.HDH_SCHEDULE, TM = window.HDH_TIME;
+/* the public site ships the cases lightly scrambled (data/cases.js, made by tools/build-hdh.mjs): unpack them into this
+   closure and drop the global, so typing in the console doesn't hand out every answer. Dean's private copy loads the
+   plain files instead (window.HDH_CASES). Keep the unpacking in step with tools/build-hdh.mjs. */
+const CASES = (() => {
+  if (Array.isArray(window.HDH_CASES)) return window.HDH_CASES;
+  const pk = window.HDH_PACK;
+  try { delete window.HDH_PACK; } catch (e) {}
+  try {
+    if (!pk || typeof pk.p !== "string") return [];
+    const b = atob(pk.p), u = new Uint8Array(b.length); let k = pk.k | 0;
+    for (let i = 0; i < b.length; i++) { k ^= k << 13; k ^= k >>> 17; k ^= k << 5; u[i] = b.charCodeAt(i) ^ (k & 255); }
+    const c = JSON.parse(new TextDecoder().decode(u));
+    return Array.isArray(c) ? c : [];
+  } catch (e) { return []; }
+})();
 /* failover: if a file didn't load (flaky connection, an old browser, a blocker), say so plainly instead of showing a blank page */
 function fail(what) {
   const app = document.getElementById("app");
