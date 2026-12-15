@@ -2,7 +2,7 @@
 
    ONE SETTING TO CHANGE BEFORE LAUNCH
    seasonStart is the Wednesday Case #1 goes live (UK date, YYYY-MM-DD). Each case after that goes live
-   7 days later, at releaseTime UK time (GMT in winter, BST in summer). Nothing else needs touching.
+   7 days later, at releaseTime UK time (GMT in winter, BST in summer), unless a case has its own time. Nothing else needs touching.
 
    Each case goes live once, on its own date, and then stays in the archive for good. Nothing is ever re-run.
    walkingIT: leave empty until the Walking IT site is public, then put its address here (ending in /) and
@@ -16,7 +16,7 @@ window.HDH_SCHEDULE = {
   cases: [
     {n: 1,  area: "helpdesk",   title: "Back from the repair shop"},
     {n: 2,  area: "networking", title: "Floor 3 has no internet"},
-    {n: 3,  area: "m365",       title: "Bounced by our own sales team"},
+    {n: 3,  area: "m365",       title: "Bounced by our own sales team", time: "15:00"},  // one-off: moved to 3pm (Dean, 15 Dec)
     {n: 4,  area: "security",   title: "The CEO needs a payment. Today."},
     {n: 5,  area: "helpdesk",   title: "The missing F: drive"},
     {n: 6,  area: "networking", title: "Half the office can't open HR"},
@@ -82,7 +82,9 @@ window.HDH_TIME = (function () {
     const t = new Date(Date.UTC(y, m - 1, d + 7 * (n - 1)));
     return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
   }
-  const releaseStamp = n => `${releaseDate(n)}T${S.releaseTime}`;
+  /* a case can have its own "time" (HH:MM UK) for a one-off move; otherwise it's releaseTime */
+  const timeOf = n => { const c = S.cases.find(k => k.n === n); return (c && /^\d{2}:\d{2}$/.test(c.time || "")) ? c.time : S.releaseTime; };
+  const releaseStamp = n => `${releaseDate(n)}T${timeOf(n)}`;
   const isOut = (n, ms) => ukStamp(ms) >= releaseStamp(n);
   /* the newest case that's out (0 if the season hasn't started) */
   function current(ms) {
@@ -107,7 +109,7 @@ window.HDH_TIME = (function () {
   function niceRelease(n) {
     const [y, m, d] = releaseDate(n).split("-").map(Number);
     const day = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-GB", {timeZone: "UTC", weekday: "long", day: "numeric", month: "long"});
-    const [h, mi] = S.releaseTime.split(":").map(Number);
+    const [h, mi] = timeOf(n).split(":").map(Number);
     const hh = h % 12 || 12, ap = h < 12 ? "am" : "pm";
     return `${day}, ${hh}${mi ? ":" + pad(mi) : ""}${ap}`;
   }
